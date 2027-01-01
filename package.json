@@ -1,0 +1,13 @@
+{
+  "name": "lan-transfer-platform",
+  "version": "1.0.0",
+  "description": "自建局域网速传平台（零压缩原画质、断点续传、双向分区、一键清空）",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

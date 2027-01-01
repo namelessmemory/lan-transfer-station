@@ -1,0 +1,8 @@
+{
+  "port": 8899,
+  "pin": "123456",
+  "storageDir": "./storage",
+  "chunkSizeMB": 4,
+  "trustLocalhost": true,
+  "autoOpenBrowser": true
+}

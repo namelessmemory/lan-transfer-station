@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2563eb">
+  <title>局域网速传站 Pro</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/style.css?v=4.2">
+</head>
+<body>
+  <!-- 登录页（6位密码） -->
+  <div id="login-screen" class="login-screen hidden">
+    <div class="login-card">
+      <div class="login-icon">⇄</div>
+      <h1>局域网速传站 <span class="version-badge">v4.2 Ultra</span></h1>
+      <p class="login-sub">请输入 6 位访问密码（本设备验证一次后自动记住）</p>
+      <form id="login-form" autocomplete="off">
+        <input
+          id="pin-input"
+          type="password"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          maxlength="6"
+          placeholder="••••••"
+          class="pin-input"
+          aria-label="6位访问密码"
+          required
+        >
+        <div id="login-error" class="login-error"></div>
+        <button id="login-btn" type="submit" class="btn btn-primary btn-block">进入速传站</button>
+      </form>
+      <p class="login-foot">纯局域网直连 · 原画质零压缩 · 支持百图 + 20GB+ 视频混传</p>
+    </div>
+  </div>
+
+  <!-- 主界面 -->
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="home-btn" class="brand-btn" type="button" title="返回首页">
+          <span class="brand-logo">⇄</span>
+          <span class="brand-title">局域网速传站</span>
+          <span class="version-badge">v4.2 Ultra</span>
+        </button>
+      </div>
+      <div class="topbar-right">
+        <button id="storage-pill" class="storage-pill" type="button" title="查看/清理中转站空间">
+          占用：<strong id="total-size-text">0 B</strong><span id="free-disk-text" class="muted"></span>
+        </button>
+        <button id="qr-open-btn" class="btn btn-ghost btn-sm" type="button" title="扫码连接">
+          扫码连接
+        </button>
+        <button id="shutdown-btn" class="btn btn-danger-outline btn-sm hidden" type="button" title="停止后台服务">
+          停止服务
+        </button>
+        <button id="logout-btn" class="btn btn-ghost btn-sm hidden" type="button" title="退出登录">
+          退出
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- 首页 -->
+      <section id="view-home" class="view">
+        <div class="hero-row">
+          <div>
+            <h2>选择一个分区开始高速传输</h2>
+            <p class="muted">Web Worker 独立后台线程 + 百 GB 自适应分片（最高 64MB），UI 全程满帧不卡顿，100% 原画质零压缩。</p>
+          </div>
+          <div id="conn-badge" class="conn-badge">
+            <span class="dot"></span>
+            <span id="conn-text">实时同步已连接</span>
+          </div>
+        </div>
+
+        <div class="hub-grid">
+          <button class="hub-card" data-nav="phone-to-pc" type="button">
+            <div class="hub-card-top">
+              <div class="hub-icon hub-blue">📱</div>
+              <span id="badge-phone-to-pc" class="hub-badge">0 个 · 0 B</span>
+            </div>
+            <h3>手机发电脑</h3>
+            <p>支持一次选 100+ 原图与 100GB+ 4K/8K 大视频混传，按日期归档，电脑端预览或一键打开目录。</p>
+            <div class="hub-cta">点击进入 →</div>
+          </button>
+
+          <button class="hub-card" data-nav="pc-to-phone" type="button">
+            <div class="hub-card-top">
+              <div class="hub-icon hub-green">💻</div>
+              <span id="badge-pc-to-phone" class="hub-badge">0 个 · 0 B</span>
+            </div>
+            <h3>电脑发手机</h3>
+            <p>电脑拖入大视频或批量照片即可发布，手机原画质单下或 ZIP64 打包下载，用完一键清空。</p>
+            <div class="hub-cta">点击进入 →</div>
+          </button>
+
+          <button class="hub-card" data-nav="clipboard" type="button">
+            <div class="hub-card-top">
+              <div class="hub-icon hub-amber">📋</div>
+              <span id="badge-clipboard" class="hub-badge">0 条</span>
+            </div>
+            <h3>双向文字</h3>
+            <p>快速互传链接、验证码、段落文字，一键复制，替代微信文件传输助手。</p>
+            <div class="hub-cta">点击进入 →</div>
+          </button>
+        </div>
+
+        <!-- 电脑本机扫码连接卡片 -->
+        <section id="pc-connect-card" class="connect-card hidden">
+          <div class="connect-info">
+            <div class="connect-header">
+              <h3>手机扫码连接（无需关代理/VPN）</h3>
+              <button id="refresh-net-btn" class="btn btn-ghost btn-sm" type="button">刷新 IP</button>
+            </div>
+            <p class="muted small">确保手机和电脑连同一个 Wi-Fi，用手机相机或 Chrome 浏览器扫码（勿用微信内打开）。</p>
+
+            <label class="field-label" for="nic-select">选择连接地址 / 网卡：</label>
+            <select id="nic-select" class="select-input"></select>
+
+            <div class="url-copy-row">
+              <input id="connect-url-input" class="text-input mono" type="text" readonly>
+              <button id="copy-url-btn" class="btn btn-primary btn-sm" type="button">复制</button>
+            </div>
+
+            <div class="meta-row">
+              <div class="meta-item">
+                <span>访问密码：</span>
+                <strong id="pc-pin-text" class="mono">••••••</strong>
+                <button id="toggle-pin-btn" class="link-btn" type="button">显示</button>
+              </div>
+              <div class="meta-item">
+                <span>中转目录：</span>
+                <span id="pc-storage-text" class="mono small"></span>
+                <button id="home-open-storage-btn" class="link-btn" type="button">打开</button>
+              </div>
+            </div>
+            <div class="tip-box">
+              <strong>安卓极速小技巧：</strong>第一次在 Chrome 打开后，点右上角菜单 →「添加到主屏幕」，以后桌面上点图标秒开，免重输密码。
+            </div>
+          </div>
+          <div class="connect-qr">
+            <div id="home-qr-box" class="qr-box"></div>
+            <span class="muted small">手机扫码直达</span>
+          </div>
+        </section>
+
+        <!-- 首页一键清空总览 -->
+        <div id="home-clean-bar" class="home-clean-bar">
+          <div>
+            <strong>空间管理</strong>
+            <span class="muted small">平台总占用 <span id="home-total-detail">0 B</span></span>
+          </div>
+          <button id="clear-all-btn" class="btn btn-danger-outline btn-sm" type="button">一键清空全部中转文件</button>
+        </div>
+      </section>
+
+      <!-- 文件分区（手机发电脑 / 电脑发手机） -->
+      <section id="view-zone" class="view hidden">
+        <div class="section-header">
+          <div class="section-title-group">
+            <button id="zone-back-btn" class="btn btn-ghost btn-sm" type="button">← 返回</button>
+            <div>
+              <h2 id="zone-title">手机发电脑</h2>
+              <p id="zone-subtitle" class="muted small"></p>
+            </div>
+          </div>
+          <span id="zone-stats-pill" class="zone-pill">0 个文件 · 0 B</span>
+        </div>
+
+        <!-- 上传区 -->
+        <div id="dropzone" class="dropzone">
+          <div class="dropzone-icon">⬆</div>
+          <div class="dropzone-text">
+            <strong>拖拽文件到这里，或点击下方按钮批量上传（支持 100+ 原图 & 100GB+ 视频混传）</strong>
+            <span class="muted small">独立后台线程传输 · 最高 64MB 大分片断点续传 · 界面零卡顿 · 100% 原始字节零压缩</span>
+          </div>
+          <div class="upload-buttons">
+            <button id="pick-raw-btn" class="btn btn-primary" type="button">选择原始文件（推荐 · 原图/100G+大文件）</button>
+            <button id="pick-media-btn" class="btn btn-secondary" type="button">快速选相册图片/视频</button>
+          </div>
+        </div>
+
+        <!-- 上传队列 -->
+        <div id="upload-queue-panel" class="queue-panel hidden">
+          <div class="queue-header">
+            <div>
+              <strong id="queue-summary">正在上传...</strong>
+              <span id="keep-awake-badge" class="awake-badge hidden">防休眠已开启 · 断网自动重连</span>
+            </div>
+            <div class="queue-actions">
+              <button id="pause-upload-btn" class="btn btn-secondary btn-sm hidden" type="button">暂停</button>
+              <button id="stop-upload-btn" class="btn btn-danger-outline btn-sm hidden" type="button">取消队列</button>
+              <button id="retry-failed-btn" class="btn btn-primary btn-sm hidden" type="button">重试失败项</button>
+              <button id="clear-queue-btn" class="btn btn-ghost btn-sm" type="button">收起已完成</button>
+            </div>
+          </div>
+          <div class="overall-progress">
+            <div class="overall-meta-row">
+              <span id="overall-bytes-text" class="muted small">0 B / 0 B</span>
+              <span id="overall-speed-text" class="muted small"></span>
+            </div>
+            <div class="progress-track progress-track-lg">
+              <div id="overall-progress-fill" class="progress-fill" style="transform:scaleX(0)"></div>
+            </div>
+          </div>
+          <div id="upload-queue-list" class="queue-list"></div>
+        </div>
+
+        <!-- 文件工具栏 -->
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <button id="select-all-btn" class="btn btn-primary btn-sm" type="button">全选</button>
+            <button id="toggle-select-btn" class="btn btn-secondary btn-sm" type="button">多选</button>
+            <button id="export-folder-btn" class="btn btn-secondary btn-sm hidden" type="button">存入文件夹</button>
+            <button id="zip-download-btn" class="btn btn-secondary btn-sm" type="button">打包下载 (.zip)</button>
+            <button id="delete-selected-btn" class="btn btn-danger-outline btn-sm hidden" type="button">删除所选</button>
+          </div>
+          <div class="toolbar-right">
+            <button id="toggle-thumbs-btn" class="btn btn-ghost btn-sm" type="button">显示缩略图</button>
+            <button id="open-folder-btn" class="btn btn-ghost btn-sm hidden" type="button">打开中转目录</button>
+            <button id="clear-zone-btn" class="btn btn-danger btn-sm" type="button">一键清空本区</button>
+          </div>
+        </div>
+
+        <!-- 选中操作栏（多选或已勾选文件时出现） -->
+        <div id="selection-bar" class="selection-bar hidden">
+          <div class="selection-summary">
+            <strong id="selection-count-text">已选 0 个文件</strong>
+            <span id="selection-size-text" class="muted small">共 0 B</span>
+          </div>
+          <div class="selection-actions">
+            <button id="bar-select-all-btn" class="btn btn-ghost btn-sm" type="button">全选</button>
+            <button id="bar-export-btn" class="btn btn-primary btn-sm hidden" type="button">存入指定文件夹</button>
+            <button id="bar-zip-btn" class="btn btn-secondary btn-sm" type="button">打包 ZIP</button>
+            <button id="bar-delete-btn" class="btn btn-danger-outline btn-sm hidden" type="button">删除所选</button>
+            <button id="bar-cancel-btn" class="btn btn-ghost btn-sm" type="button">取消</button>
+          </div>
+        </div>
+
+        <!-- 筛选与搜索栏（百文件秒找） -->
+        <div class="filter-bar">
+          <div id="kind-filter-group" class="filter-pills">
+            <button class="filter-pill active" data-kind="all" type="button">全部</button>
+            <button class="filter-pill" data-kind="image" type="button">图片</button>
+            <button class="filter-pill" data-kind="video" type="button">视频</button>
+            <button class="filter-pill" data-kind="other" type="button">音频/文档</button>
+          </div>
+          <input
+            id="file-search-input"
+            class="search-input"
+            type="search"
+            placeholder="搜索文件名..."
+            autocomplete="off"
+          >
+        </div>
+
+        <!-- 文件列表 -->
+        <div id="file-list-container" class="file-list-container"></div>
+      </section>
+
+      <!-- 双向文字剪贴板 -->
+      <section id="view-clipboard" class="view hidden">
+        <div class="section-header">
+          <div class="section-title-group">
+            <button id="clip-back-btn" class="btn btn-ghost btn-sm" type="button">← 返回</button>
+            <div>
+              <h2>双向文字 / 链接</h2>
+              <p class="muted small">实时同步到所有已连接的手机和电脑，一键复制。</p>
+            </div>
+          </div>
+          <button id="clear-clipboard-btn" class="btn btn-danger-outline btn-sm" type="button">一键清空文字</button>
+        </div>
+
+        <form id="clipboard-form" class="clip-composer">
+          <textarea
+            id="clipboard-input"
+            class="clip-textarea"
+            rows="3"
+            placeholder="输入或粘贴要发送的文字、链接、验证码..."
+          ></textarea>
+          <div class="clip-composer-foot">
+            <span class="muted small">支持 Ctrl+Enter 快捷发送</span>
+            <button type="submit" class="btn btn-primary">发送文字</button>
+          </div>
+        </form>
+
+        <div id="clipboard-list" class="clip-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 预览弹窗 -->
+  <div id="preview-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="preview-modal"></div>
+    <div class="modal-card modal-preview">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <strong id="preview-title">预览</strong>
+          <span id="preview-meta" class="muted small"></span>
+        </div>
+        <button class="icon-close" type="button" data-close="preview-modal" aria-label="关闭">×</button>
+      </div>
+      <div id="preview-body" class="preview-body"></div>
+      <div class="modal-footer">
+        <button id="preview-delete-btn" class="btn btn-danger-outline btn-sm" type="button">删除此文件</button>
+        <a id="preview-download-btn" class="btn btn-primary btn-sm" href="#" download>下载原文件</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 扫码弹窗 -->
+  <div id="qr-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="qr-modal"></div>
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <strong>扫码连接</strong>
+        <button class="icon-close" type="button" data-close="qr-modal" aria-label="关闭">×</button>
+      </div>
+      <div class="qr-modal-body">
+        <div id="modal-qr-box" class="qr-box"></div>
+        <select id="modal-nic-select" class="select-input"></select>
+        <div class="url-copy-row">
+          <input id="modal-url-input" class="text-input mono" type="text" readonly>
+          <button id="modal-copy-url-btn" class="btn btn-primary btn-sm" type="button">复制</button>
+        </div>
+        <p class="muted small">同 Wi-Fi 下手机扫码直达，不用关闭电脑代理或 VPN。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 确认弹窗 -->
+  <div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="confirm-modal"></div>
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <strong id="confirm-title">确认操作</strong>
+        <button class="icon-close" type="button" data-close="confirm-modal" aria-label="关闭">×</button>
+      </div>
+      <p id="confirm-message" class="confirm-message"></p>
+      <div class="modal-footer">
+        <button class="btn btn-ghost btn-sm" type="button" data-close="confirm-modal">取消</button>
+        <button id="confirm-ok-btn" class="btn btn-danger btn-sm" type="button">确认删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 存入指定文件夹弹窗（电脑端专用） -->
+  <div id="export-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close="export-modal"></div>
+    <div class="modal-card modal-export">
+      <div class="modal-header">
+        <div>
+          <strong>存入指定文件夹</strong>
+          <div id="export-summary" class="muted small">已选 0 个文件 · 共 0 B</div>
+        </div>
+        <button class="icon-close" type="button" data-close="export-modal" aria-label="关闭">×</button>
+      </div>
+
+      <div class="export-field">
+        <label class="field-label" for="export-path-input">目标文件夹路径：</label>
+        <div class="export-path-row">
+          <input
+            id="export-path-input"
+            class="text-input mono"
+            type="text"
+            placeholder="例如：D:\照片\旅行 或点击右侧浏览选择"
+            autocomplete="off"
+          >
+          <button id="browse-folder-btn" class="btn btn-secondary btn-sm" type="button">浏览文件夹...</button>
+        </div>
+        <div id="recent-folders-wrap" class="recent-folders-wrap hidden">
+          <span class="muted small">最近使用：</span>
+          <div id="recent-folders-list" class="recent-folders"></div>
+        </div>
+      </div>
+
+      <div class="export-field">
+        <span class="field-label">存入方式：</span>
+        <div class="mode-options">
+          <label class="mode-option">
+            <input type="radio" name="export-mode" value="move" checked>
+            <div>
+              <strong>移动过去（推荐）</strong>
+              <div class="muted small">同盘瞬间秒移，并自动释放平台中转空间</div>
+            </div>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="export-mode" value="copy">
+            <div>
+              <strong>复制过去</strong>
+              <div class="muted small">平台中转站继续保留原文件副本</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="export-checks">
+        <label class="check-item">
+          <input id="export-keep-date" type="checkbox">
+          <span>保留日期子目录（如 2026-12-27）</span>
+        </label>
+        <label class="check-item">
+          <input id="export-open-after" type="checkbox" checked>
+          <span>存入后自动打开该文件夹</span>
+        </label>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost btn-sm" type="button" data-close="export-modal">取消</button>
+        <button id="export-confirm-btn" class="btn btn-primary btn-sm" type="button">确认存入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隐藏表单：原生流式打包 ZIP64 下载，不占 JS 内存 -->
+  <form id="zip-form" method="POST" action="/api/files/zip" class="hidden">
+    <input type="hidden" name="payload" id="zip-payload">
+  </form>
+
+  <!-- 隐藏选择器挂载点：确保上传完成前 input 不被安卓 GC 回收 -->
+  <div id="picker-holder" class="hidden" aria-hidden="true"></div>
+
+  <!-- Toast 提示 -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="/app.js?v=4.2"></script>
+</body>
+</html>
